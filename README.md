@@ -1,21 +1,24 @@
 # DOEH Loyalty Template
 
-A **clone-and-own** merchant loyalty app for the [DOEH platform](https://developers.doehpos.com).
-Fork it, drop in your brand and a key, run EAS Build, and publish under **your own**
-Apple / Google accounts. DOEH provides the SDK, APIs, sandbox, and this template —
-**you** own the app.
+A **reference app** for the [DOEH loyalty SDK](https://developers.doehpos.com) — a
+working example of building on `@beyondplusmm/doehpos-sdk`: SDK-first screens, one-file
+branding (`brand.json`), a production token-broker pattern, and EAS build/submit docs.
+Fork it to learn the SDK or bootstrap a custom integration.
+
+> **Not a merchant app you publish.** Shops manage loyalty — reward rules, members,
+> transactions, QR check-in, tiers — in **pos-bo** (the back office), so there is no
+> merchant app to fork and ship. This repo's role is a **developer reference / SDK
+> example**. Customer-facing loyalty apps are a **separate** clone-and-own product
+> (the consumer starter kit), on a different API plane.
 
 > Status: **v1.2.1 — Loyalty Starter. FROZEN** (maintenance mode — bug fixes, SDK
-> parity, docs, and Expo upgrades only; see [`STATUS.md`](./STATUS.md)). A complete,
-> store-publishable loyalty app: SDK-first screens, one-file branding, a reference
-> token broker for production, and EAS build/submit docs. It's the durable frame
-> that grows into the full Merchant Mobile Starter Kit **as platform capabilities
-> ship** (next: M8 publishable key — design in [`docs/M8-ADR.md`](./docs/M8-ADR.md)).
-> See [`docs/`](./docs) and the epic spec in the SDK repo
-> (`docs/MERCHANT-STARTER-KIT-EPIC.md`).
+> parity, docs, and Expo upgrades only; see [`STATUS.md`](./STATUS.md)). It demonstrates
+> the stable `loyalty` SDK module end-to-end against the sandbox. The **M8 publishable
+> key** design ([`docs/M8-ADR.md`](./docs/M8-ADR.md)) is the seam a real embedded key
+> would slot into.
 
 > **New here? Start with [docs/ONBOARDING.md](./docs/ONBOARDING.md)** — the
-> clone-to-published-app journey, with a checklist and links to each step.
+> clone-to-running-app walkthrough (SDK setup → sandbox), with a checklist and links.
 
 ## What it does today
 
