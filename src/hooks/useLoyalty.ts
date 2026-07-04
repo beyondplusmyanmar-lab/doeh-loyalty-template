@@ -2,7 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AccountResponse, PointsInput } from "@beyondplusmm/doehpos-sdk";
 import { useDoehClient } from "./useDoehClient";
 
-type PointsVars = { memberId: string; input: PointsInput };
+// idempotencyKey is optional but the screen always passes a STABLE one per
+// operation: the SDK auto-mints a fresh key when none is given, so without a
+// caller-supplied key a double-submit would post two distinct keys and charge
+// twice. Reusing one key across the submit makes the server dedupe to a single
+// effect (a retried redeem never double-spends).
+type PointsVars = { memberId: string; input: PointsInput; idempotencyKey?: string };
 
 /**
  * Award loyalty points. `earn` auto-provisions the member account server-side,
@@ -14,9 +19,9 @@ export function useEarnPoints() {
   const client = useDoehClient();
   const qc = useQueryClient();
   return useMutation<AccountResponse, Error, PointsVars>({
-    mutationFn: async ({ memberId, input }) => {
+    mutationFn: async ({ memberId, input, idempotencyKey }) => {
       if (!client) throw new Error("No API key configured — set one in Settings.");
-      return client.loyalty.earn(memberId, input);
+      return client.loyalty.earn(memberId, input, idempotencyKey ? { idempotencyKey } : undefined);
     },
     onSuccess: (_data, { memberId }) => qc.invalidateQueries({ queryKey: ["member", memberId] }),
   });
@@ -31,9 +36,9 @@ export function useRedeemPoints() {
   const client = useDoehClient();
   const qc = useQueryClient();
   return useMutation<AccountResponse, Error, PointsVars>({
-    mutationFn: async ({ memberId, input }) => {
+    mutationFn: async ({ memberId, input, idempotencyKey }) => {
       if (!client) throw new Error("No API key configured — set one in Settings.");
-      return client.loyalty.redeem(memberId, input);
+      return client.loyalty.redeem(memberId, input, idempotencyKey ? { idempotencyKey } : undefined);
     },
     onSuccess: (_data, { memberId }) => qc.invalidateQueries({ queryKey: ["member", memberId] }),
   });

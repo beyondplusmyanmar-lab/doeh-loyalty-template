@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import {
   DoehApiError,
+  generateIdempotencyKey,
   InsufficientPointsError,
   MemberNotFoundError,
   ScopeDeniedError,
@@ -48,6 +49,15 @@ export default function Loyalty() {
   const redeem = useRedeemPoints();
   const member = useMember(lookup ? memberId : undefined);
 
+  // One stable idempotency key per in-flight operation. It is reused across the
+  // double-tap race window (the button disables on press, but two onPress events
+  // can still fire before React re-renders) so the server dedupes them to a
+  // single effect, then rotated on settle so a later, deliberate repeat is a new
+  // operation. Without a caller key the SDK mints a fresh one per call, so a
+  // fast double-tap would post two distinct keys and charge twice.
+  const earnKey = useRef<string | null>(null);
+  const redeemKey = useRef<string | null>(null);
+
   // "Earn by purchase amount": points = amount × ratio, computed CLIENT-SIDE
   // because the API takes points, not currency (spec §5). The ratio and symbol
   // come from brand.json so each merchant configures their own scheme.
@@ -60,12 +70,17 @@ export default function Loyalty() {
 
   const ledger = (member.data?.account.ledger as LedgerEntry[] | undefined) ?? [];
 
-  const run = (m: typeof earn) => {
+  const run = (m: typeof earn, keyRef: React.MutableRefObject<string | null>) => {
     if (!valid) return;
     earn.reset();
     redeem.reset();
     setLookup(true);
-    m.mutate({ memberId, input: { points, reason: reason.trim() || undefined } });
+    // reuse the in-flight key (double-tap) or mint one; clear it once settled.
+    const idempotencyKey = (keyRef.current ??= generateIdempotencyKey("ui"));
+    m.mutate(
+      { memberId, input: { points, reason: reason.trim() || undefined }, idempotencyKey },
+      { onSettled: () => { keyRef.current = null; } },
+    );
   };
 
   return (
@@ -114,11 +129,11 @@ export default function Loyalty() {
             {brand.loyalty.currencySymbol}.
           </Muted>
           <Field label="Reason (optional)" value={reason} onChangeText={setReason} placeholder="in-store purchase" />
-          <Button title="Earn points" onPress={() => run(earn)} loading={earn.isPending} disabled={!valid} />
+          <Button title="Earn points" onPress={() => run(earn, earnKey)} loading={earn.isPending} disabled={!valid} />
           <Button
             title="Redeem points"
             variant="ghost"
-            onPress={() => run(redeem)}
+            onPress={() => run(redeem, redeemKey)}
             loading={redeem.isPending}
             disabled={!valid}
           />
